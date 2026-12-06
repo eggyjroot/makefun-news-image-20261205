@@ -6,11 +6,13 @@
 
 Entry for the [make.fun](https://make.fun) bounty "Sum up 5 December's world news in one image".
 
-A single 1024×1024 front page summing up Saturday 5 December 2026: 41 dated
-stories across 6 regions, 14 pictured scenes, a source tag on every story, a
-DATE CHECK box separating event dates from report dates, and a Saturday UTC
-timeline. Lead: Hormuz ablaze — tanker struck off Fujairah, F-16 friendly-fire
-probe.
+A single 1024×1024 front page summing up Saturday 5 December 2026: 34 dated
+stories across 6 continents plus sport, science and markets, 11 pictured
+placements, a world map with 9 numbered story pins, a source tag on every
+story, a DATE CHECK box separating event dates from report dates, and a
+Saturday UTC timeline. Lead: tanker struck Saturday off Fujairah; the F-16
+friendly-fire probe (jet downed Fri 4 Dec) sits in the lead rail and DATE
+CHECK.
 
 Run: `python3 main.py` writes the bundled `entry.png` to `/output/entry.png`
 deterministically (Python stdlib only, no network). `compose.py` regenerates
