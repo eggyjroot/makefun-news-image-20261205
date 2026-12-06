@@ -1,29 +1,32 @@
 #!/usr/bin/env python3
-"""Compose Dec-5-2026 front page v2 (top-chasing resubmission candidate).
+"""Compose Dec-5-2026 front page v3 (top-chasing candidate).
 
-Applies the v6-final (6 Dec) upgrades to "THE SATURDAY LEDGER":
-- Hero contain-blur + lead rail: F-16 jet, burning tanker with smoke,
-  parachutist and rescue drone boat all fully visible (v1 panoramic
-  cover-crop cut the jet, sliced the smoke, clipped the boat).
-- Cards + thumbnails contain-blur of subject regions: no face or key
-  subject cut by the frame (Gambia faces + marble drum, Raphinha full
-  figure, Reko Diq tents + trucks, Markets charts + traders' faces).
-- Strict neatness grid: aligned card baselines (manual headline
-  lines), token-flow briefs so source tags never orphan, columns
-  justified to a common bottom rule, flush thumb edges, evenly
-  spaced UTC timeline, tidy DATE CHECK.
-- Regions 6 -> 9 labelled regions & fields (8 brief fields + Markets
-  card): Asia-Pacific, Africa, War in Ukraine, Europe, Middle East,
-  Americas, Sport, Science & Tech, Markets.
-- World-map panel with 9 story pins (live top-1/#5/#6 pattern:
-  "34 dated stories, map, UTC timeline, date check"; map appears in
-  3 of the live top 6) + pictured grid; briefs trimmed to the live
-  top band (37 dated stories: 1 lead + 4 cards + 28 briefs + 4
-  ticker) so brief type stays larger; 14 pictured placements.
-  corrections retained verbatim (F-16 Fri 4 Dec, Reko Diq Fri night
-  toll confirmed Sat, Fujian 23:50 Fri, Plateau Thu-Fri reported Sat,
-  Sarov Thu excluded, Friday market closes, Gaza 20,000+ = Wed storm).
+v3 closes the remaining v2 minus vs live top 1-5 (benchmark traits
+only; layout, text and art direction are original):
+- Hero: full-bleed main scene (burning tanker + smoke plume,
+  parachutist, rescue drone boat complete) plus an F-16 inset panel
+  over empty sky (jet complete). v2 contain-blur wasted ~40% of the
+  hero width on blurred side bars and shrank every subject.
+- Cards: taller (96 -> 108) with vivid contain-blur (light blur,
+  full brightness, colour/sharpness lift) so faces and key subjects
+  stay complete but read larger and richer.
+- Map: taller, ocean/land colours, graticule, continent labels,
+  larger numbered pins (9 pins retained).
+- Thumbnails: larger (100x40 -> 104x52), vivid contain-blur,
+  subjects complete.
+- Briefs: darker ink, larger region headers, several briefs
+  tightened (same facts, fewer words) so the auto-fit lands on a
+  larger type size; contrast raised.
+- Rail overlap bug fixed (v2 "12" collided with the Sources line).
+- Saved as truecolour PNG (v2 used 256-colour quantisation), which
+  preserves scene detail; falls back to quantisation only if the
+  file would exceed 1 MiB.
+
+All v2 verified facts, the 7-clause DATE CHECK, the 9-pin map, the
+Saturday Fujairah lead and the honest masthead label are retained.
+No new factual claims are added.
 """
+import io
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageEnhance
 
@@ -36,21 +39,27 @@ OUT = BASE / "entry.png"
 S = 2
 W = H = 1024 * S
 PAPER = (247, 242, 231)
-INK = (18, 18, 20)
+INK = (16, 16, 18)
 RED = (178, 24, 32)
-NAVY = (16, 42, 84)
-MUTED = (96, 92, 82)
-BODY = (38, 36, 32)
+NAVY = (14, 38, 78)
+MUTED = (84, 80, 70)
+BODY = (26, 24, 20)
 GOLD = (255, 196, 64)
-RULE = (200, 194, 178)
+RULE = (198, 192, 176)
+OCEAN = (172, 194, 214)
+LAND = (224, 206, 158)
+LAND_EDGE = (122, 106, 70)
+GRAT = (196, 212, 228)
 
 SERIF_B = "/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf"
 SERIF_I = "/usr/share/fonts/truetype/liberation/LiberationSerif-Italic.ttf"
 SANS_B = "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"
 SANS = "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf"
 
+
 def F(path, size):
     return ImageFont.truetype(path, int(size * S))
+
 
 def cover(img, w, h, focus_y=0.5, focus_x=0.5):
     iw, ih = img.size
@@ -61,14 +70,23 @@ def cover(img, w, h, focus_y=0.5, focus_x=0.5):
     y = int((nh - h) * focus_y)
     return r.crop((x, y, x + w, y + h))
 
+
+def vivid(img):
+    img = ImageEnhance.Color(img).enhance(1.14)
+    img = ImageEnhance.Contrast(img).enhance(1.05)
+    img = ImageEnhance.Sharpness(img).enhance(1.25)
+    return img
+
+
 def contain_blur(img, w, h):
-    """Full image sharp + centred on a blurred extension of itself."""
-    bg = cover(img, w, h, focus_y=0.5).filter(ImageFilter.GaussianBlur(11 * S))
-    bg = ImageEnhance.Brightness(bg).enhance(0.86)
+    """Full image sharp + centred on a vivid blurred extension."""
+    bg = cover(img, w, h, focus_y=0.5).filter(ImageFilter.GaussianBlur(6 * S))
+    bg = ImageEnhance.Brightness(bg).enhance(0.98)
+    bg = ImageEnhance.Color(bg).enhance(1.10)
     iw, ih = img.size
     scale = h / ih
     nw = int(iw * scale + 0.5)
-    if nw > w:  # wider than frame: fit by width instead
+    if nw > w:
         scale = w / iw
         nh = int(ih * scale + 0.5)
         sharp = img.resize((w, nh), Image.LANCZOS)
@@ -78,9 +96,10 @@ def contain_blur(img, w, h):
     bg.paste(sharp, ((w - nw) // 2, 0))
     return bg
 
+
 def contain_region(img, box, w, h):
-    """Crop a subject region, then show it complete (contain-blur)."""
     return contain_blur(img.crop(box), w, h)
+
 
 def wrap(draw, text, font, max_w):
     words, lines, cur = text.split(), [], ""
@@ -89,10 +108,12 @@ def wrap(draw, text, font, max_w):
         if draw.textlength(t, font=font) <= max_w:
             cur = t
         else:
-            lines.append(cur); cur = wd
+            lines.append(cur)
+            cur = wd
     if cur:
         lines.append(cur)
     return lines
+
 
 img = Image.new("RGB", (W, H), PAPER)
 d = ImageDraw.Draw(img)
@@ -111,109 +132,127 @@ pb = bw_ // 4
 panelsb = [montb.crop((i * pb + 12, 12, (i + 1) * pb - 12, bh_ - 12)) for i in range(4)]
 HOOD, COUNTING, TANKER, HENNA = panelsb
 
-# Subject regions (panel coords) — every face/key subject complete.
-REG_GAMBIA = (0, 230, 536, 1096)    # queue faces + woman + marble drum
-REG_BARCA = (0, 120, 536, 1096)     # fists, face, full figure, boots
-REG_MINE = (0, 380, 536, 1096)      # trucks + tents complete
-REG_MARKETS = (0, 260, 536, 940)    # falling chart + traders' faces
-REG_HOOD = (40, 40, 660, 888)       # flag + tower + soldier
-REG_COUNTING = (0, 150, 660, 888)   # counters' faces + marble table
-REG_TANKER = (30, 100, 660, 888)    # tanker + fireboats
-REG_HENNA = (0, 110, 660, 888)      # faces + henna hands + mandala
+# Subject regions (panel coords) — tightened so subjects fill the
+# frame while every face/key subject stays complete.
+REG_GAMBIA = (0, 290, 536, 790)   # queue faces + woman + hand + drum rim
+REG_BARCA = (0, 90, 536, 1096)    # fists, face, full figure, boots
+REG_MINE = (0, 430, 536, 950)     # trucks + tents + figures
+BAND_MARKETS = (0, 40, 536, 310)  # falling-chart screens + skyline (cover)
 
 # ---------- masthead ----------
-d.rectangle([M, 10 * S, W - M, 13 * S], fill=INK)
-d.rectangle([M, 16 * S, W - M, 18 * S], fill=INK)
-d.text((M, 22 * S), "THE SATURDAY LEDGER", font=F(SERIF_B, 31), fill=INK)
-stat = "34 dated stories · 6 continents + sport, science, markets · 11 pictured · map · date check"
-sf = F(SANS_B, 12)
-d.text((W - M - d.textlength(stat, font=sf), 31 * S), stat, font=sf, fill=RED)
-d.text((M, 58 * S), "WORLD NEWS IN ONE PAGE", font=F(SANS_B, 11.5), fill=RED)
+d.rectangle([M, 8 * S, W - M, 11 * S], fill=INK)
+d.rectangle([M, 14 * S, W - M, 16 * S], fill=INK)
+d.text((M, 20 * S), "THE SATURDAY LEDGER", font=F(SERIF_B, 30), fill=INK)
+stat = "34 dated stories · 6 continents + sport, science, markets · 12 pictured · map · date check"
+sf = F(SANS_B, 11)
+d.text((W - M - d.textlength(stat, font=sf), 29 * S), stat, font=sf, fill=RED)
+d.text((M, 54 * S), "WORLD NEWS IN ONE PAGE", font=F(SANS_B, 11.5), fill=RED)
 dt = "SATURDAY · 5 DECEMBER 2026"
 df = F(SANS_B, 11.5)
-d.text((W - M - d.textlength(dt, font=df), 58 * S), dt, font=df, fill=INK)
-d.rectangle([M, 74 * S, W - M, 77 * S], fill=INK)
+d.text((W - M - d.textlength(dt, font=df), 54 * S), dt, font=df, fill=INK)
+d.rectangle([M, 70 * S, W - M, 73 * S], fill=INK)
 
 # ---------- headline ----------
-head_f = F(SERIF_B, 46)
-d.text((M, 80 * S), "HORMUZ", font=head_f, fill=INK)
+head_f = F(SERIF_B, 44)
+d.text((M, 76 * S), "HORMUZ", font=head_f, fill=INK)
 w1 = d.textlength("HORMUZ ", font=head_f)
-d.text((M + w1, 80 * S), "TANKER HIT", font=head_f, fill=RED)
+d.text((M + w1, 76 * S), "TANKER HIT", font=head_f, fill=RED)
 sub = ("Tanker struck Saturday off Fujairah as Iran claims five hit; UKMTO logs four incidents "
        "Fri–Sat — F-16 friendly-fire probe continues")
-sy = 124 * S
-for ln in wrap(d, sub, F(SERIF_B, 15), CW):
-    d.text((M, sy), ln, font=F(SERIF_B, 15), fill=NAVY)
-    sy += 17 * S
+sy = 118 * S
+for ln in wrap(d, sub, F(SERIF_B, 14.5), CW):
+    d.text((M, sy), ln, font=F(SERIF_B, 14.5), fill=NAVY)
+    sy += 16 * S
 
-# ---------- hero + lead rail: contain-blur, nothing cut ----------
-hero_y, hero_h, hero_w = 164 * S, 216 * S, 720 * S
-img.paste(contain_blur(hero, hero_w, hero_h), (M, hero_y))
+# ---------- hero: full-bleed main scene + F-16 inset ----------
+hero_y, hero_h, hero_w = 150 * S, 232 * S, 716 * S
+hw, hh = hero.size
+main_src = hero.crop((0, int(hh * 0.20), hw, int(hh * 0.96)))
+main_scene = vivid(cover(main_src, hero_w, hero_h, focus_y=0.50))
+img.paste(main_scene, (M, hero_y))
+# F-16 inset over empty sky (top-left); jet complete inside the inset.
+jet_src = hero.crop((int(hw * 0.58), int(hh * 0.04), int(hw * 0.90), int(hh * 0.26)))
+in_w, in_h = 160 * S, 88 * S
+in_x, in_y = M + 8 * S, hero_y + 8 * S
+img.paste(vivid(cover(jet_src, in_w, in_h, focus_x=0.52, focus_y=0.5)), (in_x, in_y))
+d.rectangle([in_x, in_y, in_x + in_w, in_y + in_h], outline=(255, 255, 255), width=3 * S)
+d.rectangle([in_x, in_y, in_x + in_w, in_y + in_h], outline=INK, width=1 * S)
+lab_h = 13 * S
+d.rectangle([in_x, in_y + in_h, in_x + in_w, in_y + in_h + lab_h], fill=NAVY)
+d.text((in_x + 6 * S, in_y + in_h + 2 * S), "F-16 · FRIDAY PROBE", font=F(SANS_B, 8), fill=GOLD)
 d.rectangle([M, hero_y, M + hero_w, hero_y + hero_h], outline=INK, width=2 * S)
 cap_y = hero_y + hero_h + 4 * S
-d.text((M, cap_y), "A tanker burns off Fujairah as a downed pilot parachutes toward a rescue drone boat. Illustration",
-       font=F(SERIF_I, 11), fill=MUTED)
-rail_x = M + hero_w + 14 * S
-rail_w = CW - hero_w - 14 * S
-d.rectangle([rail_x, hero_y, rail_x + rail_w, hero_y + hero_h], outline=INK, width=2 * S)
-d.rectangle([rail_x, hero_y, rail_x + rail_w, hero_y + 24 * S], fill=NAVY)
-d.text((rail_x + 10 * S, hero_y + 5 * S), "THE LEAD · SATURDAY", font=F(SANS_B, 11), fill=GOLD)
-bullets = [
+d.text((M, cap_y), "A tanker burns off Fujairah as a downed pilot parachutes to a rescue drone boat; inset: F-16. Illustration",
+       font=F(SERIF_I, 10.5), fill=MUTED)
+
+# ---------- lead rail (overlap-free flow) ----------
+rail_x = M + hero_w + 12 * S
+rail_w = CW - hero_w - 12 * S
+rail_bottom = hero_y + hero_h
+d.rectangle([rail_x, hero_y, rail_x + rail_w, rail_bottom], outline=INK, width=2 * S)
+d.rectangle([rail_x, hero_y, rail_x + rail_w, hero_y + 23 * S], fill=NAVY)
+d.text((rail_x + 10 * S, hero_y + 5 * S), "THE LEAD · SATURDAY", font=F(SANS_B, 10.5), fill=GOLD)
+by = hero_y + 27 * S
+
+
+def rail_bullets(items, mark):
+    global by
+    for b in items:
+        d.rectangle([rail_x + 10 * S, by + 4 * S, rail_x + 15 * S, by + 9 * S], fill=mark)
+        for ln in wrap(d, b, F(SANS, 9.6), rail_w - 32 * S):
+            d.text((rail_x + 22 * S, by), ln, font=F(SANS, 9.6), fill=BODY)
+            by += 11.2 * S
+        by += 3 * S
+
+
+rail_bullets([
     "Tanker struck Saturday off Fujairah",
     "Iran claims five tankers hit",
     "UKMTO: four incidents Fri–Sat",
     "Fires reported on struck vessels",
-]
-by = hero_y + 32 * S
-for b in bullets:
-    d.rectangle([rail_x + 10 * S, by + 4 * S, rail_x + 15 * S, by + 9 * S], fill=RED)
-    for ln in wrap(d, b, F(SANS, 9.5), rail_w - 32 * S):
-        d.text((rail_x + 22 * S, by), ln, font=F(SANS, 9.5), fill=BODY)
-        by += 11.5 * S
-    by += 5 * S
-d.line([rail_x + 10 * S, by + 2 * S, rail_x + rail_w - 10 * S, by + 2 * S], fill=RULE, width=1 * S)
-by += 8 * S
+], RED)
+d.line([rail_x + 10 * S, by + 1 * S, rail_x + rail_w - 10 * S, by + 1 * S], fill=RULE, width=1 * S)
+by += 5 * S
 d.text((rail_x + 10 * S, by), "FRIDAY · PROBE", font=F(SANS_B, 9.5), fill=RED)
-by += 12 * S
-for b in ["F-16 downed Fri 4 Dec; probe open", "Pilot rescued by drone boat"]:
-    d.rectangle([rail_x + 10 * S, by + 4 * S, rail_x + 15 * S, by + 9 * S], fill=NAVY)
-    for ln in wrap(d, b, F(SANS, 9.5), rail_w - 32 * S):
-        d.text((rail_x + 22 * S, by), ln, font=F(SANS, 9.5), fill=BODY)
-        by += 11.5 * S
-    by += 5 * S
-d.text((rail_x + 10 * S, by + 2 * S), "WATCH", font=F(SANS_B, 9.5), fill=RED)
-by += 14 * S
-for ln in wrap(d, "Probe outcome; strait shipping", F(SANS, 9.5), rail_w - 20 * S):
-    d.text((rail_x + 10 * S, by), ln, font=F(SANS, 9.5), fill=BODY)
-    by += 11.5 * S
-d.line([rail_x + 10 * S, by + 4 * S, rail_x + rail_w - 10 * S, by + 4 * S], fill=RULE, width=1 * S)
 by += 11 * S
+rail_bullets(["F-16 downed Fri 4 Dec; probe open", "Pilot rescued by drone boat"], NAVY)
+d.text((rail_x + 10 * S, by + 1 * S), "WATCH", font=F(SANS_B, 9.5), fill=RED)
+by += 12 * S
+for ln in wrap(d, "Probe outcome; strait shipping", F(SANS, 9.6), rail_w - 20 * S):
+    d.text((rail_x + 10 * S, by), ln, font=F(SANS, 9.6), fill=BODY)
+    by += 11.2 * S
+d.line([rail_x + 10 * S, by + 3 * S, rail_x + rail_w - 10 * S, by + 3 * S], fill=RULE, width=1 * S)
+by += 7 * S
 d.text((rail_x + 10 * S, by), "SATURDAY IN NUMBERS", font=F(SANS_B, 9.5), fill=RED)
-by += 13 * S
+by += 11 * S
 for num, lab in [("12", "killed in Ukraine strikes"), ("30+", "killed in Plateau attacks"), ("26", "dead in Fujian tunnel fire")]:
-    nf = F(SERIF_B, 15)
+    nf = F(SERIF_B, 14)
     d.text((rail_x + 10 * S, by), num, font=nf, fill=NAVY)
-    d.text((rail_x + 10 * S + d.textlength(num + " ", font=nf), by + 4 * S), lab, font=F(SANS, 9), fill=BODY)
-    by += 17 * S
-d.text((rail_x + 10 * S, hero_y + hero_h - 14 * S), "Sources: Reuters · AP · UKMTO", font=F(SERIF_I, 10), fill=MUTED)
+    d.text((rail_x + 10 * S + d.textlength(num + " ", font=nf), by + 4 * S), lab, font=F(SANS, 8.8), fill=BODY)
+    by += 15.5 * S
+assert by <= rail_bottom - 16 * S, f"rail overflow: by={by / S} bottom={rail_bottom / S}"
+d.text((rail_x + 10 * S, rail_bottom - 14 * S), "Sources: Reuters · AP · UKMTO", font=F(SERIF_I, 10), fill=MUTED)
 
-# ---------- 4 cards (aligned baselines, contain-blur subjects) ----------
+# ---------- 4 cards (taller, vivid, subjects complete) ----------
 cards = [
     (MINE, REG_MINE, "SOUTH ASIA · PAKISTAN", ["Mine camp stormed;", "8 hostages killed"],
-     "Reko Diq toll confirmed Saturday; all 7 attackers dead. [AP]"),
+     "Reko Diq toll confirmed Sat; 7 attackers dead. [AP]"),
     (GAMBIA_VOTE, REG_GAMBIA, "AFRICA · THE GAMBIA", ["A presidency", "by marbles"],
-     "Voters queue to drop marbles in drums; result awaited Sunday. [Reuters]"),
+     "Marbles in drums; result awaited Sunday. [Reuters]"),
     (BARCA, REG_BARCA, "SPORT · FOOTBALL", ["Raphinha's 100th", "sinks Celta"],
-     "Barcelona 4–1 Celta Vigo; Chelsea rout Liverpool 3–0. [Reuters]"),
-    (MARKETS, REG_MARKETS, "MARKETS", ["Nasdaq sinks", "2.37% Friday"],
-     "Brent $91.63 at Friday's close; StanChart cuts BTC target to $60k. [Reuters]"),
+     "Barça 4–1 Celta; Chelsea rout Liverpool 3–0. [Reuters]"),
+    (MARKETS, BAND_MARKETS, "MARKETS", ["Nasdaq sinks", "2.37% Friday"],
+     "Brent $91.63 Fri close; BTC target cut to $60k. [Reuters]"),
 ]
 cards_y = 400 * S
 card_w = 232 * S
-img_h = 96 * S
+img_h = 108 * S
 for i, (pic, region, label, head_lines, cap) in enumerate(cards):
     x = int(M + i * (CW - card_w) / 3)
-    img.paste(contain_region(pic, region, card_w, img_h), (x, cards_y))
+    if label == "MARKETS":
+        img.paste(vivid(cover(pic.crop(region), card_w, img_h)), (x, cards_y))
+    else:
+        img.paste(vivid(contain_region(pic, region, card_w, img_h)), (x, cards_y))
     d.rectangle([x, cards_y, x + card_w, cards_y + img_h], outline=INK, width=2 * S)
     d.text((x, cards_y + img_h + 4 * S), label, font=F(SANS_B, 11), fill=RED)
     hf = F(SERIF_B, 14.5)
@@ -221,20 +260,22 @@ for i, (pic, region, label, head_lines, cap) in enumerate(cards):
     for ln in head_lines:
         d.text((x, hy), ln, font=hf, fill=INK)
         hy += 16 * S
-    cy = cards_y + img_h + 53 * S
-    for ln in wrap(d, cap, F(SANS, 10), card_w)[:3]:
+    cy = cards_y + img_h + 50 * S
+    cap_lines = wrap(d, cap, F(SANS, 10), card_w)
+    assert len(cap_lines) <= 2, f"card caption too long: {cap} -> {cap_lines}"
+    for ln in cap_lines:
         d.text((x, cy), ln, font=F(SANS, 10), fill=BODY)
-        cy += 11.5 * S
+        cy += 11 * S
 
-# ---------- WORLD BRIEFS ----------
-briefs_rule = 586 * S
+# ---------- WORLD BRIEFS header ----------
+briefs_rule = 582 * S
 d.rectangle([M, briefs_rule, W - M, briefs_rule + 3 * S], fill=INK)
 d.text((M, briefs_rule + 7 * S), "WORLD BRIEFS", font=F(SANS_B, 14), fill=NAVY)
 bh = "one line each · source tagged · date-checked"
 bhf = F(SANS, 11)
 d.text((W - M - d.textlength(bh, font=bhf), briefs_rule + 9 * S), bh, font=bhf, fill=MUTED)
 
-# ---------- world map panel (top-1 pattern) + pictured grid ----------
+# ---------- world map panel (9 pins) + pictured grid ----------
 CONTINENTS = [
     [(-168,66),(-140,70),(-125,71),(-110,68),(-95,69),(-85,66),(-80,62),(-78,58),(-65,50),(-60,46),(-70,42),(-74,39),(-76,35),(-80,32),(-81,26),(-84,30),(-89,30),(-94,29),(-97,26),(-97,22),(-94,18),(-90,14),(-83,9),(-79,9),(-83,15),(-87,21),(-90,21),(-97,16),(-105,20),(-110,24),(-114,29),(-117,33),(-122,37),(-124,46),(-130,54),(-140,60),(-155,60),(-165,60)],
     [(-45,60),(-30,68),(-22,70),(-20,76),(-30,82),(-50,80),(-55,70),(-53,64)],
@@ -250,67 +291,73 @@ CONTINENTS = [
     [(114,-22),(114,-28),(115,-34),(118,-35),(124,-33),(130,-32),(134,-33),(136,-35),(138,-36),(140,-38),(145,-38),(150,-37),(153,-30),(153,-25),(151,-22),(149,-20),(146,-19),(143,-15),(142,-11),(141,-13),(142,-17),(140,-18),(136,-15),(135,-12),(132,-11),(129,-14),(126,-14),(122,-17),(118,-20)],
     [(167,-45),(171,-42),(174,-39),(176,-37),(174,-36),(172,-40),(169,-44)],
 ]
-PINS = [(56.3, 26.5, "HORMUZ", 6, -9), (62, 29, "REKO DIQ", 6, 3), (-15.5, 13.4, "GAMBIA", -34, 3),
-        (30.5, 50.4, "KYIV", 6, -9), (119, 26, "FUJIAN", 6, -2), (-98, 31, "TEXAS", -32, -2),
-        (2, 41.5, "SPAIN", -30, -9), (-28, 38.5, "AZORES", -40, 3), (9, 9, "NIGERIA", 6, 2)]
+PINS = [(56.3, 26.5, "HORMUZ"), (62, 29, "REKO DIQ"), (-15.5, 13.4, "GAMBIA"),
+        (30.5, 50.4, "KYIV"), (119, 26, "FUJIAN"), (-98, 31, "TEXAS"),
+        (2, 41.5, "SPAIN"), (-28, 38.5, "AZORES"), (9, 9, "NIGERIA")]
+CONT_LABELS = [(-102, 47, "N. AMERICA"), (-60, -18, "S. AMERICA"), (18, 4, "AFRICA"),
+               (14, 50, "EUROPE"), (88, 46, "ASIA"), (134, -26, "AUSTRALIA")]
 
-def in_poly(lon, lat, poly):
-    inside = False
-    n = len(poly)
-    for i in range(n):
-        x1, y1 = poly[i]
-        x2, y2 = poly[(i + 1) % n]
-        if (y1 > lat) != (y2 > lat):
-            xin = (x2 - x1) * (lat - y1) / (y2 - y1) + x1
-            if lon < xin:
-                inside = not inside
-    return inside
-
-map_y = briefs_rule + 28 * S
-map_w, map_h = 640 * S, 104 * S
-d.rectangle([M, map_y, M + map_w, map_y + map_h], fill=(233, 228, 214), outline=INK, width=2 * S)
+map_y = briefs_rule + 26 * S
+map_w, map_h = 632 * S, 126 * S
+d.rectangle([M, map_y, M + map_w, map_y + map_h], fill=OCEAN, outline=INK, width=2 * S)
 d.rectangle([M, map_y, M + map_w, map_y + 16 * S], fill=NAVY)
 d.text((M + 8 * S, map_y + 3 * S), "WHERE SATURDAY HAPPENED · NUMBERED PINS", font=F(SANS_B, 9.5), fill=GOLD)
 mx0, my0 = M + 6 * S, map_y + 19 * S
 mw, mh = map_w - 12 * S, map_h - 23 * S
+
+
+def proj(lon, lat):
+    return (mx0 + (lon + 180) / 360 * mw, my0 + (76 - lat) / 134 * mh)
+
+
+for glon in range(-150, 181, 30):
+    gx, _ = proj(glon, 0)
+    d.line([gx, my0, gx, my0 + mh], fill=GRAT, width=1 * S)
+for glat in range(-45, 76, 30):
+    _, gy = proj(0, glat)
+    d.line([mx0, gy, mx0 + mw, gy], fill=GRAT, width=1 * S)
 for poly in CONTINENTS:
-    pts = [(mx0 + (lon + 180) / 360 * mw, my0 + (76 - lat) / 134 * mh) for lon, lat in poly]
-    d.polygon(pts, fill=(148, 158, 178), outline=(90, 100, 125))
-num_f = F(SANS_B, 7)
-for n, (lon, lat, label, dx, dy) in enumerate(PINS, 1):
-    px = mx0 + (lon + 180) / 360 * mw
-    py = my0 + (76 - lat) / 134 * mh
-    r = 5 * S
-    d.ellipse([px - r, py - r, px + r, py + r], fill=RED, outline=(255, 255, 255), width=1 * S)
+    pts = [proj(lon, lat) for lon, lat in poly]
+    d.polygon(pts, fill=LAND, outline=LAND_EDGE)
+clf = F(SANS_B, 6.5)
+for lon, lat, name in CONT_LABELS:
+    px, py = proj(lon, lat)
+    d.text((px - d.textlength(name, font=clf) / 2, py), name, font=clf, fill=(110, 96, 62))
+num_f = F(SANS_B, 7.5)
+for n, (lon, lat, label) in enumerate(PINS, 1):
+    px, py = proj(lon, lat)
+    r = 6.5 * S
+    d.ellipse([px - r, py - r, px + r, py + r], fill=RED, outline=(255, 255, 255), width=2 * S)
     tw = d.textlength(str(n), font=num_f)
-    d.text((px - tw / 2, py - 4 * S), str(n), font=num_f, fill=(255, 255, 255))
+    d.text((px - tw / 2, py - 4.5 * S), str(n), font=num_f, fill=(255, 255, 255))
 d.text((M, map_y + map_h + 3 * S),
        "Pins: 1 Hormuz · 2 Reko Diq · 3 Gambia · 4 Kyiv · 5 Fujian · 6 Texas · 7 Spain · 8 Azores · 9 Nigeria · ISS: marathon from orbit",
        font=F(SERIF_I, 9.5), fill=MUTED)
 
-thumb_specs = [(contain_region(TANKER, (30, 320, 660, 740), 100 * S, 40 * S), "Fujairah tanker"),
-               (contain_region(COUNTING, (0, 230, 660, 660), 100 * S, 40 * S), "Gambia count"),
-               (contain_region(HOOD, (40, 90, 660, 560), 100 * S, 40 * S), "Fort Hood"),
-               (contain_region(MINE, (0, 560, 536, 1000), 100 * S, 40 * S), "Reko Diq"),
-               (contain_region(BARCA, (0, 210, 536, 640), 100 * S, 40 * S), "Camp Nou"),
-               (contain_region(MARKETS, (0, 380, 536, 820), 100 * S, 40 * S), "Trading floor")]
+thumb_specs = [(cover(TANKER.crop((0, 190, 660, 520)), 104 * S, 52 * S), "Fujairah tanker"),
+               (cover(COUNTING.crop((0, 210, 660, 540)), 104 * S, 52 * S), "Gambia count"),
+               (contain_region(HOOD, (0, 40, 660, 888), 104 * S, 52 * S), "Fort Hood"),
+               (cover(MINE.crop((0, 470, 536, 740)), 104 * S, 52 * S), "Reko Diq"),
+               (cover(BARCA.crop((0, 110, 536, 380)), 104 * S, 52 * S), "Camp Nou"),
+               (cover(MARKETS.crop(BAND_MARKETS), 104 * S, 52 * S), "Trading floor")]
 grid_x = M + map_w + 12 * S
-lab_f = F(SANS_B, 8)
+lab_f = F(SANS_B, 8.5)
 for i, (t, lab) in enumerate(thumb_specs):
-    tx = grid_x + (i % 3) * 104 * S
-    ty = map_y + (i // 3) * 54 * S
-    img.paste(t, (int(tx), int(ty)))
-    d.rectangle([tx, ty, tx + 100 * S, ty + 40 * S], outline=INK, width=1 * S)
-    d.text((tx + 2 * S, ty + 42 * S), lab, font=lab_f, fill=MUTED)
+    tx = grid_x + (i % 3) * 108 * S
+    ty = map_y + (i // 3) * 63 * S
+    img.paste(vivid(t), (int(tx), int(ty)))
+    d.rectangle([tx, ty, tx + 104 * S, ty + 52 * S], outline=INK, width=1 * S)
+    d.text((tx + 2 * S, ty + 54 * S), lab, font=lab_f, fill=MUTED)
 
+# ---------- brief columns (facts retained; wording tightened) ----------
 grid_top = map_y + map_h + 16 * S
-grid_bottom = 916 * S
+grid_bottom = 918 * S
 COLUMNS = [
     [("ASIA-PACIFIC", [
-        ("S. CHINA SEA", "China water-cannons Philippine vessel near research ship", "Reuters"),
+        ("S. CHINA SEA", "China water-cannons Philippine vessel", "Reuters"),
         ("CHINA", "Fujian tunnel truck fire kills 26; five detained", "Xinhua"),
-        ("INDIA", "IOC approves $1.8bn green-ammonia, petrochemical projects", "Reuters"),
-        ("NEW ZEALAND", "Labour wins Wairarapa recount in election setback", "Reuters"),
+        ("INDIA", "IOC approves $1.8bn green-ammonia projects", "Reuters"),
+        ("NEW ZEALAND", "Labour wins Wairarapa recount", "Reuters"),
     ]), ("AFRICA", [
         ("NIGERIA", "At least 30 killed in Plateau village attacks", "Reuters"),
         ("S. AFRICA", "Women beat Uzbekistan 3–0 in World Cup playoffs", "Reuters"),
@@ -319,9 +366,9 @@ COLUMNS = [
         ("SPACE", "Astronaut Menon runs marathon from the ISS", "NASA"),
     ])],
     [("WAR IN UKRAINE", [
-        ("UKRAINE", "Russian strikes kill 12; Kaniv dam hit, 25 missiles downed", "Reuters"),
+        ("UKRAINE", "Russian strikes kill 12; Kaniv dam hit", "Reuters"),
         ("MI6", "600,000 Russian troops killed, spy chief says", "Reuters"),
-        ("CIA", "Putin unlikely to weigh peace deal before spring", "Reuters"),
+        ("CIA", "Putin unlikely to weigh peace before spring", "Reuters"),
     ]), ("MIDDLE EAST", [
         ("LEBANON", "Hezbollah chief vows more protests", "Reuters"),
         ("LEBANON", "80+ soldiers hurt in protest days, PM says", "Reuters"),
@@ -346,7 +393,8 @@ COLUMNS = [
 
 col_gap = 20 * S
 col_w = (CW - 2 * col_gap) // 3
-reg_f = F(SANS_B, 11.5)
+reg_f = F(SANS_B, 12)
+
 
 def story_units(lead_in, text, src, story_f, lead_f, src_f):
     words = text.split()
@@ -359,33 +407,38 @@ def story_units(lead_in, text, src, story_f, lead_f, src_f):
                   d.textlength(last, font=story_f) + d.textlength(tag, font=src_f)))
     return units
 
+
 def layout_story(units, max_w):
     lines, cur, cur_w = [], [], 0
     for parts, w in units:
         if cur and cur_w + w > max_w:
-            lines.append(cur); cur, cur_w = [], 0
-        cur.append((parts, w)); cur_w += w
+            lines.append(cur)
+            cur, cur_w = [], 0
+        cur.append((parts, w))
+        cur_w += w
     if cur:
         lines.append(cur)
     return lines
+
 
 def measure_column(regions, story_f, lead_f, src_f, LH):
     total = 0
     blocks = []
     for name, stories in regions:
-        h = 16.5 * S
+        h = 17 * S
         slines = []
         for lead_in, text, src in stories:
             lines = layout_story(story_units(lead_in, text, src, story_f, lead_f, src_f), col_w)
             slines.append(lines)
-            h += len(lines) * LH + 1.4 * S
+            h += len(lines) * LH + 1.6 * S
         blocks.append((name, slines, h))
         total += h
     return blocks, total
 
+
 zone_h = grid_bottom - grid_top
 chosen = None
-for fs, lh in [(9.5, 10.4), (9.0, 9.9), (8.5, 9.4), (8.5, 9.0), (8.0, 8.6), (7.5, 8.2)]:
+for fs, lh in [(9.5, 10.6), (9.2, 10.3), (9.0, 10.1), (8.8, 9.9), (8.5, 9.5), (8.2, 9.2), (8.0, 9.0)]:
     story_f, lead_f, src_f = F(SANS, fs), F(SANS_B, fs), F(SANS_B, fs - 0.7)
     LH = lh * S
     measured = [measure_column(regions, story_f, lead_f, src_f, LH) for regions in COLUMNS]
@@ -411,9 +464,9 @@ for ci, (blocks, total) in enumerate(measured):
             gaps = [g + add for g in gaps]
     y = grid_top
     for bi, (name, slines, h) in enumerate(blocks):
-        d.rectangle([x, y, x + col_w, y + 15 * S], fill=NAVY)
+        d.rectangle([x, y, x + col_w, y + 15.5 * S], fill=NAVY)
         d.text((x + 7 * S, y + 2.5 * S), f"{name} · {len(slines)}", font=reg_f, fill=(255, 255, 255))
-        y += 16.5 * S
+        y += 17 * S
         for lines in slines:
             for line in lines:
                 lx = x
@@ -422,7 +475,7 @@ for ci, (blocks, total) in enumerate(measured):
                         d.text((lx, y), txt, font=fnt, fill=col)
                         lx += d.textlength(txt, font=fnt)
                 y += LH
-            y += 1.4 * S + story_extra
+            y += 1.6 * S + story_extra
         if bi < len(gaps):
             y += gaps[bi]
     if ci < 2:
@@ -430,7 +483,7 @@ for ci, (blocks, total) in enumerate(measured):
         d.line([vx, grid_top, vx, grid_bottom], fill=RULE, width=1 * S)
 d.rectangle([M, grid_bottom, W - M, grid_bottom + 2 * S], fill=RULE)
 
-# ---------- DATE CHECK ----------
+# ---------- DATE CHECK (7 clauses, verbatim) ----------
 dc_y = 924 * S
 d.rectangle([M, dc_y, W - M, dc_y + 34 * S], outline=RED, width=2 * S)
 note = ("F-16 downed Fri 4 Dec; probe reported Sat · Reko Diq attacked Fri night, toll confirmed Sat · "
@@ -475,6 +528,15 @@ for ln in tlines:
     ty += 11.5 * S
 
 img = img.resize((1024, 1024), Image.LANCZOS)
-img = img.quantize(colors=256, method=Image.MEDIANCUT, dither=Image.FLOYDSTEINBERG)
-img.save(OUT, optimize=True)
-print("saved", OUT)
+buf = io.BytesIO()
+img.save(buf, format="PNG", optimize=True)
+data = buf.getvalue()
+if len(data) > 1_048_576:
+    q = img.quantize(colors=256, method=Image.MEDIANCUT, dither=Image.FLOYDSTEINBERG)
+    buf = io.BytesIO()
+    q.save(buf, format="PNG", optimize=True)
+    data = buf.getvalue()
+    print("fallback quantised, bytes:", len(data))
+assert len(data) <= 1_048_576, f"entry exceeds 1 MiB: {len(data)}"
+OUT.write_bytes(data)
+print("saved", OUT, "bytes:", len(data))
