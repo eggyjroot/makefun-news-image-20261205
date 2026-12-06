@@ -6,7 +6,7 @@
 
 Entry for the [make.fun](https://make.fun) bounty "Sum up 5 December's world news in one image".
 
-A single 1600×2560 front page summing up Saturday 5 December 2026: 29 dated
+A single 1024×1024 front page summing up Saturday 5 December 2026: 29 dated
 stories across 6 continents plus sport, science and markets, 15 pictured
 placements (11 distinct scenes), a detailed world map with numbered pins
 matched to story numbers, certainty tags (CONFIRMED / OFFICIALS / CLAIM /
@@ -23,7 +23,7 @@ with spread numbered pins, larger pictured filmstrip, enlarged Pakistan card
 scene, and a new Fujian tunnel scene.
 
 Run: `python3 main.py` writes the bundled `entry.png` to `/output/entry.png`
-deterministically (Python stdlib only, no network). `compose_v5_1.py`
+deterministically (Python stdlib only, no network). `compose_v6.py`
 regenerates the image from the illustrations in `assets/` and `assets-v5/`.
 
 License: MIT.
