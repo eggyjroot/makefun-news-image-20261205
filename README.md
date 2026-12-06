@@ -6,17 +6,24 @@
 
 Entry for the [make.fun](https://make.fun) bounty "Sum up 5 December's world news in one image".
 
-A single 1024×1024 front page summing up Saturday 5 December 2026: 34 dated
-stories across 6 continents plus sport, science and markets, 12 pictured
-placements, a world map with 9 numbered story pins, a source tag on every
-story, a DATE CHECK box separating event dates from report dates, and a
-Saturday UTC timeline. Lead: tanker struck Saturday off Fujairah; the F-16
-friendly-fire probe (jet downed Fri 4 Dec) sits in an inset panel, the lead
-rail and DATE CHECK. v3: full-bleed hero, larger vivid card scenes, coloured
-map, larger thumbnails, darker brief type.
+A single 1600×2560 front page summing up Saturday 5 December 2026: 29 dated
+stories across 6 continents plus sport, science and markets, 15 pictured
+placements (11 distinct scenes), a detailed world map with numbered pins
+matched to story numbers, certainty tags (CONFIRMED / OFFICIALS / CLAIM /
+REPORTED) with a legend, a "Saturday in Numbers" stat strip, a DATE CHECK box
+separating event dates from report dates, and a Saturday UTC timeline.
+
+Lead: 12 dead as missiles hit Ukraine — Kaniv dam struck overnight as 25 cruise
+missiles and 123 drones swept in; Ukraine says every cruise missile was
+intercepted and 92 drones downed, with impacts in 36 places. Secondary:
+Fort Hood — first U.S. military execution since 1961, first firing squad since
+1945. The Hormuz tanker strike and the F-16 friendly-fire probe (jet downed
+Fri 4 Dec) sit in a dated card and DATE CHECK. v5.1: redrawn coastline map
+with spread numbered pins, larger pictured filmstrip, enlarged Pakistan card
+scene, and a new Fujian tunnel scene.
 
 Run: `python3 main.py` writes the bundled `entry.png` to `/output/entry.png`
-deterministically (Python stdlib only, no network). `compose.py` regenerates
-the image from the illustrations in `assets/`.
+deterministically (Python stdlib only, no network). `compose_v5_1.py`
+regenerates the image from the illustrations in `assets/` and `assets-v5/`.
 
 License: MIT.
