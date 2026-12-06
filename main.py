@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""Write the bundled front-page image to /output/entry.png.
+"""Publish the bundled Saturday front page to /output/entry.png.
 
-Deterministic: copies the exact bytes of entry.png shipped in this
-repository, so every run produces identical output. No network use.
+The finished entry image ships inside this repository. Running this
+module copies its exact bytes to the output path, so every run
+produces byte-identical output. Standard library only, no network.
 """
 from pathlib import Path
-import shutil
 
 
 def main() -> None:
-    src = Path(__file__).resolve().parent / "entry.png"
-    dst = Path("/output/entry.png")
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(src, dst)
+    source = Path(__file__).resolve().parent / "entry.png"
+    target = Path("/output/entry.png")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(source.read_bytes())
 
 
 if __name__ == "__main__":
